@@ -98,7 +98,6 @@
             border: 2px solid #111;
         }
 
-        /* Estilo para el botón de borrar */
         .btn-delete-item {
             position: absolute;
             top: 10px;
@@ -115,6 +114,21 @@
             font-size: 16px;
             z-index: 10;
             border: 1px solid #7f1d1d;
+        }
+
+        /* Estilos específicos para la sección de días en Pedido */
+        .header-dia-pedido {
+            color: #3b82f6;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding: 8px 0;
+            margin-top: 10px;
+            border-bottom: 1px solid #1a1a1a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
     </style>
 </head>
@@ -341,7 +355,7 @@
             const nom = document.getElementById('in-cliente').value;
             if(!nom.trim()) return;
             datos.dias[diaIdx].clientes.push({
-                id: Date.now().toString(), // Guardar ID como string para evitar errores de precisión
+                id: Date.now().toString(),
                 nombre: nom,
                 pedido: '',
                 foto: null,
@@ -353,9 +367,8 @@
             guardar(); renderC();
         }
 
-        // FUNCIÓN MEJORADA: Elimina por ID asegurando comparación de strings
         function borrarCliente(event, id) {
-            if (event) event.stopPropagation(); // Evitar clics accidentales en la tarjeta
+            if (event) event.stopPropagation();
             if(confirm("¿Seguro que quieres borrar este cliente/pedido?")) {
                 const idStr = id.toString();
                 datos.dias[diaIdx].clientes = datos.dias[diaIdx].clientes.filter(c => c.id.toString() !== idStr);
@@ -421,8 +434,6 @@
                 const border = c.estado === 'p' ? 'border-p' : (c.estado === 'e' ? 'border-e' : 'border-c');
                 const card = document.createElement('div');
                 card.className = `card ${border}`;
-                
-                // Pasamos el ID entre comillas simples para asegurar que sea una string
                 card.innerHTML = `
                     <button onclick="borrarCliente(event, '${c.id}')" class="btn-delete-item">✕</button>
                     <div class="mb-4 pr-10">
@@ -448,16 +459,31 @@
         function renderCurso() {
             const cont = document.getElementById('lista-pedidos-curso');
             cont.innerHTML = '';
-            let hay = false;
+            let totalHay = false;
+
+            // Recorrer cada día
             datos.dias.forEach((d) => {
-                d.clientes.forEach(c => {
-                    if(c.pedido.trim() !== "" || c.foto) {
-                        hay = true;
+                // Filtrar clientes que tengan pedido o foto en este día
+                const clientesConPedido = d.clientes.filter(c => c.pedido.trim() !== "" || c.foto);
+                
+                if (clientesConPedido.length > 0) {
+                    totalHay = true;
+                    
+                    // Añadir cabecera del día
+                    const header = document.createElement('div');
+                    header.className = "header-dia-pedido mb-4";
+                    header.innerHTML = `
+                        <span>${d.nombre}</span>
+                        <span class="text-[9px] opacity-60">${d.zona || ''}</span>
+                    `;
+                    cont.appendChild(header);
+
+                    // Añadir las tarjetas de los clientes de este día
+                    clientesConPedido.forEach(c => {
                         const card = document.createElement('div');
                         card.className = "card border-l-4 border-blue-600";
                         card.innerHTML = `
                             <div class="font-black text-white uppercase text-base mb-1">${c.nombre}</div>
-                            <div class="text-blue-500 text-[9px] font-bold uppercase mb-3">${d.nombre} • ${d.zona}</div>
                             <div class="flex gap-3 mb-4 bg-black/40 p-2 rounded-xl border border-white/5">
                                 ${c.foto ? `<div class="w-16 h-16 shrink-0 rounded-lg overflow-hidden border border-gray-800"><img src="${c.foto}" class="w-full h-full object-cover"></div>` : ''}
                                 <div class="text-[11px] text-gray-400 italic line-clamp-3 overflow-hidden">${c.pedido || 'Sin texto'}</div>
@@ -467,10 +493,11 @@
                             </button>
                         `;
                         cont.appendChild(card);
-                    }
-                });
+                    });
+                }
             });
-            if(!hay) cont.innerHTML = '<div class="py-20 text-center text-gray-600 font-bold uppercase text-xs italic">No hay nada para cargar</div>';
+
+            if(!totalHay) cont.innerHTML = '<div class="py-20 text-center text-gray-600 font-bold uppercase text-xs italic">No hay nada para cargar</div>';
         }
 
         function renderReparto() {
